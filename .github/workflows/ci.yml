@@ -17,7 +17,8 @@ jobs:
         include:
           - { os: ubuntu-latest, zip: linux.x86_64.zip, bin: linux.x86_64 }
           - { os: windows-latest, zip: win64.exe.zip, bin: win64_console.exe }
-          - { os: macos-latest, zip: macos.universal.zip, bin: Godot.app/Contents/MacOS/Godot }
+          - { os: macos-latest, godot: '4.5', zip: macos.universal.zip, bin: Godot.app/Contents/MacOS/Godot }
+          - { os: macos-latest, godot: '4.8', zip: macos.arm64.zip, bin: Godot.app/Contents/MacOS/Godot }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -31,9 +32,12 @@ jobs:
         run: |
           name="Godot_v${{ matrix.godot }}-stable"
           curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/${name}_${{ matrix.zip }}"
-          mkdir -p "$RUNNER_TEMP/godot" && unzip -q godot.zip -d "$RUNNER_TEMP/godot" && rm godot.zip
+          mkdir -p "$RUNNER_TEMP/godot"
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -y -o"$(cygpath -w "$RUNNER_TEMP/godot")" godot.zip > /dev/null; else unzip -q godot.zip -d "$RUNNER_TEMP/godot"; fi
+          rm godot.zip
           if [ "$RUNNER_OS" = macOS ]; then bin="$RUNNER_TEMP/godot/${{ matrix.bin }}"; else bin="$RUNNER_TEMP/godot/${name}_${{ matrix.bin }}"; fi
           if [ "$RUNNER_OS" = Windows ]; then bin="$(cygpath -m "$bin")"; fi
+          "$bin" --version
           echo "GODOT=$bin" >> "$GITHUB_ENV"
       - run: npm install
         working-directory: test

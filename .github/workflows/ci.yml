@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ['4.5', '4.8']
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - { os: ubuntu-latest, zip: linux.x86_64.zip, bin: linux.x86_64 }
+          - { os: windows-latest, zip: win64.exe.zip, bin: win64_console.exe }
+          - { os: macos-latest, zip: macos.universal.zip, bin: Godot.app/Contents/MacOS/Godot }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Get Godot
+        run: |
+          name="Godot_v${{ matrix.godot }}-stable"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/${name}_${{ matrix.zip }}"
+          mkdir -p "$RUNNER_TEMP/godot" && unzip -q godot.zip -d "$RUNNER_TEMP/godot" && rm godot.zip
+          if [ "$RUNNER_OS" = macOS ]; then bin="$RUNNER_TEMP/godot/${{ matrix.bin }}"; else bin="$RUNNER_TEMP/godot/${name}_${{ matrix.bin }}"; fi
+          if [ "$RUNNER_OS" = Windows ]; then bin="$(cygpath -m "$bin")"; fi
+          echo "GODOT=$bin" >> "$GITHUB_ENV"
+      - run: npm install
+        working-directory: test
+      - run: npm test
+        working-directory: test

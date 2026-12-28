@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+# The Asset Library and "Download ZIP" give people the addon and nothing else.
+/** export-ignore
+/addons !export-ignore
+/addons/** !export-ignore

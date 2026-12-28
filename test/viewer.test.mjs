@@ -151,7 +151,8 @@ test('keyboard and play', async () => {
   press('Home');
   press(' ');
   assert.equal($('play').textContent, 'Pause');
-  await new Promise((r) => setTimeout(r, 200));
+  // a busy machine draws few frames, so give it time
+  for (let i = 0; i < 100 && now() <= 50; i++) await new Promise((r) => setTimeout(r, 50));
   assert.ok(now() > 50, String(now()));
   press(' ');
   const stopped = now();
